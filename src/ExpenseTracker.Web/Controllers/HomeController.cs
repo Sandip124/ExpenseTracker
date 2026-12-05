@@ -1,4 +1,5 @@
-﻿using System;
+﻿using System.Collections.Generic;
+using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
@@ -48,7 +49,9 @@ namespace ExpenseTracker.Web.Controllers
                 homeViewModel.Transactions = transactionQueryable.Include(a => a.TransactionCategory)
                     .OrderByDescending(a => a.TransactionDate).Take(5).ToList();
 
-                homeViewModel.AllCategories = await _transactionCategoryRepository.GetAllAsync();
+                homeViewModel.AllCategories = user.HasDefaultWorkspace
+                    ? await _transactionCategoryRepository.GetByWorkspace((await _userProvider.GetActiveWorkspace()).Id)
+                    : new List<Core.Entities.TransactionCategory>();
 
                 homeViewModel.ExpensesToday = await transactionQueryable
                     .Where(a => a.TransactionDate.Date == DateTime.Now.Date && a.Type == TransactionType.Expense)

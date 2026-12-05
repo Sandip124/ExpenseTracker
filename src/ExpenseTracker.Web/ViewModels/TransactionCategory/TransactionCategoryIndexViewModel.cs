@@ -5,6 +5,6 @@ namespace ExpenseTracker.Web.ViewModels.TransactionCategory
 {
     public class TransactionCategoryIndexViewModel
     {
-        public IOrderedEnumerable<Core.Entities.TransactionCategory> TransactionCategories { get; set; }
+        public IEnumerable<Core.Entities.TransactionCategory> TransactionCategories { get; set; } = new List<Core.Entities.TransactionCategory>();
     }
 }

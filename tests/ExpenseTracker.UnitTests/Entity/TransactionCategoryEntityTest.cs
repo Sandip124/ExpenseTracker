@@ -14,7 +14,7 @@ namespace ExpenseTracker.UnitTests.Entity
         [Fact]
         public void Create_TransactionCategory_CreatesWithCorrectValues()
         {
-            var transactionCategory = TransactionCategory.Create(TransactionType.Expense, "Health Expense", "#ffffff", "Medical");
+            var transactionCategory = TransactionCategory.Create(TestData.Workspace(), TransactionType.Expense, "Health Expense", "#ffffff", "Medical");
 
             transactionCategory.CategoryName.Should().Be("Health Expense");
             transactionCategory.Color.Should().Be("#ffffff");
@@ -29,7 +29,7 @@ namespace ExpenseTracker.UnitTests.Entity
             const string? invalidType = "Invalid";
 
             var creatingTransactionCategory = new Func<TransactionCategory>(() =>
-                TransactionCategory.Create(invalidType, "Health Expense", "#ffffff", "Medical"));
+                TransactionCategory.Create(TestData.Workspace(), invalidType, "Health Expense", "#ffffff", "Medical"));
 
             creatingTransactionCategory.Should().Throw<InvalidTransactionTypeException>()
                 .WithMessage($"Invalid Transaction Type {invalidType}");
@@ -37,7 +37,7 @@ namespace ExpenseTracker.UnitTests.Entity
         [Fact]
         public void test_protected_property_categoryId_sets_correct_value()
         {
-            var transactionCategory = TransactionCategory.Create(TransactionType.Expense, "Health Expense", "#ffffff", "Medical");
+            var transactionCategory = TransactionCategory.Create(TestData.Workspace(), TransactionType.Expense, "Health Expense", "#ffffff", "Medical");
 
             typeof(TransactionCategory).GetProperty(nameof(TransactionCategory.Id))?
                 .SetValue(transactionCategory, 1);
@@ -46,7 +46,7 @@ namespace ExpenseTracker.UnitTests.Entity
         [Fact]
         public void test_protected_property_sets_correct_value()
         {
-            var transactionCategory = TransactionCategory.Create(TransactionType.Expense, "Health Expense", "#ffffff", "Medical");
+            var transactionCategory = TransactionCategory.Create(TestData.Workspace(), TransactionType.Expense, "Health Expense", "#ffffff", "Medical");
 
             typeof(TransactionCategory).GetProperty(nameof(TransactionCategory.Color))?
                 .SetValue(transactionCategory, "colo");

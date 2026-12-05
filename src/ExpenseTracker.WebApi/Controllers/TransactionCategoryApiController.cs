@@ -4,6 +4,7 @@ using ExpenseTracker.Contracts.Dto.Response;
 using ExpenseTracker.Core.Entities.Common;
 using ExpenseTracker.Core.Repositories.Interface;
 using ExpenseTracker.WebApi.Response;
+using ExpenseTracker.Web.Providers.Interface;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExpenseTracker.WebApi.Controllers
@@ -13,21 +14,29 @@ namespace ExpenseTracker.WebApi.Controllers
     public class TransactionCategoryApiController : ApiControllerBase
     {
         private readonly ITransactionCategoryRepository _transactionCategoryRepository;
+        private readonly IUserProvider _userProvider;
 
-        public TransactionCategoryApiController(ITransactionCategoryRepository transactionCategoryRepository)
+        public TransactionCategoryApiController(ITransactionCategoryRepository transactionCategoryRepository,
+            IUserProvider userProvider)
         {
             _transactionCategoryRepository = transactionCategoryRepository;
+            _userProvider = userProvider;
         }
 
         [HttpGet("{type}/type")]
-        public async Task<IActionResult> GetCategoriesByType(string type)
+        public async Task<IActionResult> GetCategoriesByType(string type, string? workspaceToken = null)
         {
             if (!TransactionType.IsValidType(type))
             {
                 return BadRequest("Transaction type not valid");
             }
 
-            var transactionCategories = await _transactionCategoryRepository.GetByType(type);
+            var workspace = string.IsNullOrWhiteSpace(workspaceToken)
+                ? await _userProvider.GetActiveWorkspace()
+                : await _userProvider.FindOwnWorkspace(workspaceToken);
+            if (workspace == null) return NotFound("Workspace not found");
+
+            var transactionCategories = await _transactionCategoryRepository.GetByType(workspace.Id, type);
 
             var transactionCategoryResponse = new TransactionCategoryResponse()
             {

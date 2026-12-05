@@ -7,6 +7,7 @@ using ExpenseTracker.Core.Exceptions;
 using ExpenseTracker.Core.Logging;
 using ExpenseTracker.Core.Repositories.Interface;
 using ExpenseTracker.Core.Services.Interface;
+using ExpenseTracker.Web.Providers.Interface;
 using ExpenseTracker.Web.ViewModels.TransactionCategory;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,11 +21,14 @@ namespace ExpenseTracker.Web.Controllers
         private readonly ITransactionCategoryService _transactionCategoryService;
         private readonly IApplicationLogger<TransactionCategoryController> _logger;
         private readonly INotyfService _notifyService;
+        private readonly IUserProvider _userProvider;
 
         public TransactionCategoryController(ITransactionCategoryRepository transactionCategoryRepository,
             ITransactionCategoryService transactionCategoryService,
-            IApplicationLogger<TransactionCategoryController> logger,INotyfService notifyService)
+            IApplicationLogger<TransactionCategoryController> logger,INotyfService notifyService,
+            IUserProvider userProvider)
         {
+            _userProvider = userProvider;
             _transactionCategoryRepository = transactionCategoryRepository;
             _transactionCategoryService = transactionCategoryService;
             _logger = logger;
@@ -33,8 +37,9 @@ namespace ExpenseTracker.Web.Controllers
         
         public async Task<IActionResult> Index(TransactionCategoryIndexViewModel transactionCategoryIndexViewModel)
         {
-            var transactionCategories = await _transactionCategoryRepository.GetAllAsync();
-            transactionCategoryIndexViewModel.TransactionCategories = transactionCategories.OrderBy(a=>a.Id);
+            var activeWorkspace = await _userProvider.GetActiveWorkspace();
+            transactionCategoryIndexViewModel.TransactionCategories =
+                await _transactionCategoryRepository.GetByWorkspace(activeWorkspace.Id);
             return View(transactionCategoryIndexViewModel);
         }
         
@@ -54,7 +59,7 @@ namespace ExpenseTracker.Web.Controllers
 
                 await _transactionCategoryService.Create(new TransactionCategoryCreateDto()
                 {
-                    
+                    WorkspaceToken = await _userProvider.GetActiveWorkspaceToken(),
                     Color = transactionCategoryViewModel.Color,
                     Type = transactionCategoryViewModel.Type,
                     Name = transactionCategoryViewModel.Name,
@@ -78,8 +83,7 @@ namespace ExpenseTracker.Web.Controllers
         {
             try
             {
-                var transactionCategory = await _transactionCategoryRepository.FindAsync(transactionCategoryId)
-                     ?? throw new TransactionCategoryNotFoundException();
+                var transactionCategory = await FindOwnCategory(transactionCategoryId);
 
                 var transactionViewModel = new TransactionCategoryViewModel()
                 {
@@ -107,6 +111,8 @@ namespace ExpenseTracker.Web.Controllers
             {
                 if (!ModelState.IsValid) return View(transactionCategoryViewModel);
 
+                await FindOwnCategory(transactionCategoryViewModel.TransactionCategoryId);
+
                 await _transactionCategoryService.Update(new TransactionCategoryUpdateDto()
                 {
                     TransactionCategoryId = transactionCategoryViewModel.TransactionCategoryId,
@@ -131,8 +137,7 @@ namespace ExpenseTracker.Web.Controllers
         {
             try
             {
-                var transactionCategory = await _transactionCategoryRepository.FindAsync(transactionCategoryId)
-                     ?? throw new TransactionCategoryNotFoundException();
+                var transactionCategory = await FindOwnCategory(transactionCategoryId);
 
                 await _transactionCategoryService.Delete(transactionCategory.Id);
                 
@@ -145,8 +150,9 @@ namespace ExpenseTracker.Web.Controllers
             }
             return RedirectToAction(nameof(Index));
         }
-        
-        
-        
+
+        private async Task<Core.Entities.TransactionCategory> FindOwnCategory(int transactionCategoryId) =>
+            await _transactionCategoryRepository.FindForUserAsync(transactionCategoryId, _userProvider.GetCurrentUserId())
+            ?? throw new TransactionCategoryNotFoundException();
     }
 }

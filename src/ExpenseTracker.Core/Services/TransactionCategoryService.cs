@@ -11,16 +11,24 @@ namespace ExpenseTracker.Core.Services
     public class TransactionCategoryService : ITransactionCategoryService
     {
         private readonly ITransactionCategoryRepository _transactionCategoryRepository;
+        private readonly IWorkspaceRepository _workspaceRepository;
 
-        public TransactionCategoryService(ITransactionCategoryRepository transactionCategoryRepository)
+        public TransactionCategoryService(ITransactionCategoryRepository transactionCategoryRepository,
+            IWorkspaceRepository workspaceRepository)
         {
             _transactionCategoryRepository = transactionCategoryRepository;
+            _workspaceRepository = workspaceRepository;
         }
         public async Task Create(TransactionCategoryCreateDto transactionCategoryCreateDto)
         {
             using var tx = TransactionScopeHelper.GetInstance();
 
-            var transaction = TransactionCategory.Create(transactionCategoryCreateDto.Type,transactionCategoryCreateDto.Name, transactionCategoryCreateDto.Color,
+            var workspaceByToken = await _workspaceRepository.GetByToken(transactionCategoryCreateDto.WorkspaceToken)
+                                   ?? throw new WorkspaceNotFoundException();
+            var workspace = await _workspaceRepository.FindAsync(workspaceByToken.Id)
+                            ?? throw new WorkspaceNotFoundException();
+
+            var transaction = TransactionCategory.Create(workspace, transactionCategoryCreateDto.Type,transactionCategoryCreateDto.Name, transactionCategoryCreateDto.Color,
                 transactionCategoryCreateDto.Icon);
             await _transactionCategoryRepository.InsertAsync(transaction);
             await _transactionCategoryRepository.CommitAsync();

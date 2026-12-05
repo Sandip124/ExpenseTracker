@@ -55,9 +55,10 @@ namespace ExpenseTracker.Web.Controllers
         public async Task<IActionResult> Create()
         {
             var user = await _userProvider.GetCurrentUser();
+            var activeWorkspace = await _userProvider.GetActiveWorkspace();
             var transactionViewModel = new TransactionViewModel
             {
-                TransactionCategories = await _transactionCategoryRepository.GetAllAsync(),
+                TransactionCategories = await _transactionCategoryRepository.GetByWorkspace(activeWorkspace.Id),
                 Workspaces = user.Workspaces.OrderBy(a => a.WorkSpaceName).ToList(),
                 // Preselect the workspace you're in; can be changed per entry.
                 WorkspaceToken = await _userProvider.GetActiveWorkspaceToken()
@@ -83,6 +84,10 @@ namespace ExpenseTracker.Web.Controllers
                     ? activeWorkspace
                     : await _userProvider.FindOwnWorkspace(transactionViewModel.WorkspaceToken)
                       ?? throw new WorkspaceNotFoundException();
+
+                var category = await _transactionCategoryRepository.FindAsync(transactionViewModel.TransactionCategoryId);
+                if (category == null || category.WorkspaceId != targetWorkspace.Id)
+                    throw new TransactionCategoryNotFoundException();
 
                 await _transactionService.Create(new TransactionCreateDto()
                 {

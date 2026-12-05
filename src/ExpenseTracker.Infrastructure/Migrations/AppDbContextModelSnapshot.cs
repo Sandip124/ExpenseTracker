@@ -129,7 +129,12 @@ namespace ExpenseTracker.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("WorkspaceId");
 
                     b.ToTable("transaction_category");
                 });
@@ -258,6 +263,17 @@ namespace ExpenseTracker.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("TransactionCategory");
+
+                    b.Navigation("Workspace");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Core.Entities.TransactionCategory", b =>
+                {
+                    b.HasOne("ExpenseTracker.Core.Entities.Workspace", "Workspace")
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Workspace");
                 });

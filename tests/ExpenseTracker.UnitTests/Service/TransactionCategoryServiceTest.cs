@@ -16,12 +16,16 @@ namespace ExpenseTracker.UnitTests.Service
     public class TransactionCategoryServiceTest
     {
         private readonly Mock<ITransactionCategoryRepository> _transactionCategoryRepository = new();
+        private readonly Mock<IWorkspaceRepository> _workspaceRepository = new();
+        private readonly Workspace _workspace = TestData.Workspace();
 
         private readonly TransactionCategoryService _transactionCategoryService;
 
         public TransactionCategoryServiceTest()
         {
-            _transactionCategoryService = new TransactionCategoryService(_transactionCategoryRepository.Object);
+            _workspaceRepository.Setup(a => a.GetByToken(_workspace.Token)).ReturnsAsync(_workspace);
+            _workspaceRepository.Setup(a => a.FindAsync(_workspace.Id)).ReturnsAsync(_workspace);
+            _transactionCategoryService = new TransactionCategoryService(_transactionCategoryRepository.Object, _workspaceRepository.Object);
         }
 
         [Fact]
@@ -32,7 +36,8 @@ namespace ExpenseTracker.UnitTests.Service
                 Name = "Office Expense",
                 Color = "#ffffff",
                 Icon = "office",
-                Type = TransactionType.Expense
+                Type = TransactionType.Expense,
+                WorkspaceToken = _workspace.Token
             };
 
             _transactionCategoryService.Create(transactionCategoryCreateDto);
@@ -41,8 +46,24 @@ namespace ExpenseTracker.UnitTests.Service
                 x.Type == TransactionType.Expense &&
                 x.CategoryName == "Office Expense" &&
                 x.Icon == "office" &&
-                x.Color == "#ffffff"
+                x.Color == "#ffffff" &&
+                x.Workspace == _workspace
             ),CancellationToken.None), Times.Once);
+        }
+
+        [Fact]
+        public async Task Create_with_unknown_workspace_throws_and_saves_nothing()
+        {
+            var dto = new TransactionCategoryCreateDto
+            {
+                Name = "Office Expense", Color = "#ffffff", Icon = "office",
+                Type = TransactionType.Expense, WorkspaceToken = "not-a-workspace"
+            };
+
+            var creating = () => _transactionCategoryService.Create(dto);
+
+            await creating.Should().ThrowAsync<WorkspaceNotFoundException>();
+            _transactionCategoryRepository.Verify(a => a.InsertAsync(It.IsAny<TransactionCategory>(), CancellationToken.None), Times.Never);
         }
 
         [Fact]
@@ -71,7 +92,7 @@ namespace ExpenseTracker.UnitTests.Service
         [Fact]
         public async Task Test__UpdatingTransactionCategoryWillUpdateWithCorrectValues()
         {
-            var transactionCategory = TransactionCategory.Create(TransactionType.Expense, "hello", "#ffffff", "bla");
+            var transactionCategory = TransactionCategory.Create(TestData.Workspace(), TransactionType.Expense, "hello", "#ffffff", "bla");
 
             var transactionCategoryUpdateDto = new TransactionCategoryUpdateDto()
             {
@@ -115,7 +136,7 @@ namespace ExpenseTracker.UnitTests.Service
         {
             var transactionCategoryId = 1;
 
-            var transactionCategory = TransactionCategory.Create(TransactionType.Expense, "hello", "#ffffff", "bla");
+            var transactionCategory = TransactionCategory.Create(TestData.Workspace(), TransactionType.Expense, "hello", "#ffffff", "bla");
             typeof(TransactionCategory).GetProperty(nameof(TransactionCategory.Id))
                 ?.SetValue(transactionCategory, transactionCategoryId);
 

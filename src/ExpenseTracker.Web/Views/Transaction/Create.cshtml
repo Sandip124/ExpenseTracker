@@ -111,11 +111,17 @@
             fetchAndUpdateCategoriesList()
             
        });
+
+       // Categories belong to a workspace: reload them when another workspace is picked.
+       $('#WorkspaceToken').on('change', function () {
+            fetchAndUpdateCategoriesList();
+       });
        
        function fetchAndUpdateCategoriesList(){
                    let type = $('#transactionType').val();
+                   let workspaceToken = $('#WorkspaceToken').val() || '';
                       $.ajax({
-                          url: `/api/TransactionCategoryApi/GetCategoriesByType?type=${type}`,
+                          url: `/api/TransactionCategoryApi/GetCategoriesByType?type=${encodeURIComponent(type)}&workspaceToken=${encodeURIComponent(workspaceToken)}`,
                           type: "GET",
                           dataType: "json",
                           contentType: "application/json; charset=utf-8",

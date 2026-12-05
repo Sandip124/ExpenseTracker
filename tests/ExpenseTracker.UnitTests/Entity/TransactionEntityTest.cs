@@ -12,7 +12,7 @@ namespace ExpenseTracker.UnitTests.Entity
         {
             var user = User.Create("admin", "admin");
             var workspace = Workspace.Create(WorkspaceType.Personal,user, "apt", "red");
-            var category = TransactionCategory.Create(TransactionType.Income, "cat", "red", "ico");
+            var category = TransactionCategory.Create(TestData.Workspace(), TransactionType.Income, "cat", "red", "ico");
 
             var transaction = Transaction.Create(workspace, category, 10, System.DateTime.Now, TransactionType.Income);
 
@@ -32,7 +32,7 @@ namespace ExpenseTracker.UnitTests.Entity
         {
             var user = User.Create("admin", "admin");
             var workspace = Workspace.Create(WorkspaceType.Personal,user, "apt", "red");
-            var category = TransactionCategory.Create(TransactionType.Income, "cat", "red", "ico");
+            var category = TransactionCategory.Create(TestData.Workspace(), TransactionType.Income, "cat", "red", "ico");
             var transaction = Transaction.Create(workspace, category, 10, System.DateTime.Now, TransactionType.Income);
 
             transaction.UpdateTransactionDate(DateTime.Now);
@@ -44,7 +44,7 @@ namespace ExpenseTracker.UnitTests.Entity
         {
             var user = User.Create("admin", "admin");
             var workspace = Workspace.Create(WorkspaceType.Personal,user, "apt", "red");
-            var category = TransactionCategory.Create(TransactionType.Income, "cat", "red", "ico");
+            var category = TransactionCategory.Create(TestData.Workspace(), TransactionType.Income, "cat", "red", "ico");
             var transaction = Transaction.Create(workspace, category, 10, System.DateTime.Now, TransactionType.Income);
 
             transaction.UpdateAmount(111);

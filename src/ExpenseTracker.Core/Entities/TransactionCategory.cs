@@ -8,12 +8,13 @@ namespace ExpenseTracker.Core.Entities
     [Table("transaction_category")]
     public class TransactionCategory
     {
-        public static TransactionCategory Create(string type,string name,string color,string icon)
+        public static TransactionCategory Create(Workspace workspace,string type,string name,string color,string icon)
         {
             if (!TransactionType.IsValidType(type)) throw new InvalidTransactionTypeException(type);
             
             return new TransactionCategory(name,color,icon) {
-                Type = type
+                Type = type,
+                Workspace = workspace ?? throw new System.ArgumentNullException(nameof(workspace))
             };
         }
 
@@ -40,6 +41,9 @@ namespace ExpenseTracker.Core.Entities
         public virtual string Type { get; set; }
 
         public virtual ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
+
+        public virtual Workspace Workspace { get; protected set; }
+        public virtual int WorkspaceId { get; protected set; }
 
         
     }
