@@ -63,7 +63,7 @@
                 <div class="form-group mb-3 row">
                     @Html.LabelFor(a => a.TransactionEntryDate, new { @class = "form-label col-3 col-form-label" })
                     <div class="col">
-                        <input asp-for="TransactionEntryDate" class="form-control" disabled="disabled" value="@DateTime.Now.ToString("yyyy-MM-ddThh:mm")"/>
+                        <input asp-for="TransactionEntryDate" class="form-control" disabled="disabled" value="@Model.TransactionEntryDate.ToString("yyyy-MM-ddTHH:mm")"/>
                     </div>
                 </div>
 

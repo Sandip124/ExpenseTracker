@@ -121,7 +121,7 @@ namespace ExpenseTracker.Web.Controllers
                     Type = transaction.Type,
                     TransactionCategoryId = transaction.TransactionCategoryId,
                     TransactionCategory = transaction.TransactionCategory,
-                    TransactionEntryDate = transaction.EntryDate,
+                    TransactionEntryDate = transaction.TransactionDate,
                     Amount = transaction.Amount
                 };
 
@@ -141,17 +141,17 @@ namespace ExpenseTracker.Web.Controllers
             try
             {
                 // Only the owner may edit; throws "not found" for anyone else's transaction.
-                _ = await _transactionRepository.FindForUserAsync(transactionViewModel.Id, _userProvider.GetCurrentUserId())
-                    ?? throw new TransactionNotFoundException();
+                var transaction = await _transactionRepository.FindForUserAsync(transactionViewModel.Id, _userProvider.GetCurrentUserId())
+                                  ?? throw new TransactionNotFoundException();
 
-                if (!ModelState.IsValid)
+                // The edit form only posts the amount (other fields are read-only), so full-model
+                // validation can't pass; the amount itself is validated by Transaction.UpdateAmount.
+                await _transactionService.Update(new TransactionUpdateDto()
                 {
-                    await _transactionService.Update(new TransactionUpdateDto()
-                    {
-                        Amount = transactionViewModel.Amount,
-                        Id = transactionViewModel.Id,
-                    });
-                }
+                    Id = transaction.Id,
+                    Amount = transactionViewModel.Amount,
+                    TransactionDate = transaction.TransactionDate // keep the existing date
+                });
 
                 _notifyService.Success("Transaction Updated Successfully");
             }
