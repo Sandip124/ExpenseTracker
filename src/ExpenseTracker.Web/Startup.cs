@@ -42,6 +42,14 @@ namespace ExpenseTracker.Web
                 options.UseNpgsql(Configuration.GetConnection()).EnableDetailedErrors();
             });
 
+            services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                var knownNetworks = Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? Array.Empty<string>();
+                foreach (var network in knownNetworks)
+                    options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+            });
+
             services.AddCookiePolicyConfiguration();
 
             services.Configure<CookieTempDataProviderOptions>(options => { options.Cookie.IsEssential = true; });
@@ -67,8 +75,11 @@ namespace ExpenseTracker.Web
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, IServiceProvider serviceProvider,ILoggerFactory loggerFactory)
+        public static void Configure(IApplicationBuilder app, IWebHostEnvironment env, IServiceProvider serviceProvider,ILoggerFactory loggerFactory)
         {
+            // Must run first so HSTS, HTTPS-only cookies, auth and logging see the client's real scheme and IP.
+            app.UseForwardedHeaders();
+
             ServiceActivator.Configure(app.ApplicationServices);
 
             loggerFactory.AddSerilog();
@@ -85,11 +96,6 @@ namespace ExpenseTracker.Web
                 app.UseHsts();
             }
             
-            app.UseForwardedHeaders(new ForwardedHeadersOptions
-            {
-                ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-            });
-
             app.UseStaticFiles();
 
             app.UseCookiePolicy();
