@@ -19,6 +19,9 @@ namespace ExpenseTracker.Web
                 .WriteTo.File("logs/log.txt",rollingInterval:RollingInterval.Day)  
                 .CreateLogger();  
             
+            // One-off admin commands (seed, set-password) run and exit without starting the web server.
+            if (CliCommands.TryRun(args)) return;
+
             CreateHostBuilder(args).Build().Run();
         }
 

@@ -10,5 +10,9 @@ namespace ExpenseTracker.Core.Services.Interface
         AuthenticationResponseDto Authenticate(AuthenticationRequestDto authenticateRequestDto);
 
         Task CreateUser(UserDto userDto);
+        Task SetPassword(string username, string newPassword);
+
+        /// <summary>One-time upgrade: hashes any password still stored as plain text. Returns how many were converted.</summary>
+        Task<int> HashPlainTextPasswords();
     }
 }
