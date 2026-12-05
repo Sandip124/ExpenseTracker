@@ -50,6 +50,9 @@ namespace ExpenseTracker.Web
                     options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
             });
 
+            services.AddHealthChecks()
+                .AddNpgSql(Configuration.GetConnection(), name: "postgres", timeout: TimeSpan.FromSeconds(5));
+
             services.AddCookiePolicyConfiguration();
 
             services.Configure<CookieTempDataProviderOptions>(options => { options.Cookie.IsEssential = true; });
@@ -112,6 +115,8 @@ namespace ExpenseTracker.Web
 
             app.UseEndpoints(endpoints =>
             {
+                // Load balancer probe: must stay anonymous, every other route requires auth.
+                endpoints.MapHealthChecks("/healthz").AllowAnonymous();
                 endpoints.MapControllers().RequireAuthorization();
                 endpoints.MapControllerRoute(
                     name: "default",
