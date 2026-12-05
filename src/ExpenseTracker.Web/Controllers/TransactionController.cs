@@ -112,7 +112,7 @@ namespace ExpenseTracker.Web.Controllers
         {
             try
             {
-                var transaction = await _transactionRepository.FindAsync(id)
+                var transaction = await _transactionRepository.FindForUserAsync(id, _userProvider.GetCurrentUserId())
                                   ?? throw new TransactionNotFoundException();
 
                 var transactionViewModel = new TransactionViewModel()
@@ -140,6 +140,10 @@ namespace ExpenseTracker.Web.Controllers
         {
             try
             {
+                // Only the owner may edit; throws "not found" for anyone else's transaction.
+                _ = await _transactionRepository.FindForUserAsync(transactionViewModel.Id, _userProvider.GetCurrentUserId())
+                    ?? throw new TransactionNotFoundException();
+
                 if (!ModelState.IsValid)
                 {
                     await _transactionService.Update(new TransactionUpdateDto()
@@ -164,7 +168,7 @@ namespace ExpenseTracker.Web.Controllers
         {
             try
             {
-                var transaction = await _transactionRepository.FindAsync(id)
+                var transaction = await _transactionRepository.FindForUserAsync(id, _userProvider.GetCurrentUserId())
                                   ?? throw new TransactionNotFoundException();
 
                 await _transactionService.Delete(transaction.Id);
