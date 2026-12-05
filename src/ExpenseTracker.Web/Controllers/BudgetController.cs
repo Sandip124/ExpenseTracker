@@ -92,9 +92,8 @@ namespace ExpenseTracker.Web.Controllers
         {
             try
             {
-                var budget = await _budgetRepository.FindAsync(id);
-                if (budget == null || budget.Workspace?.UserId != _userProvider.GetCurrentUserId())
-                    throw new Exception("Budget not found.");
+                var budget = await _budgetRepository.FindForUserAsync(id, _userProvider.GetCurrentUserId())
+                             ?? throw new Exception("Budget not found.");
 
                 await _budgetService.Delete(budget.Id);
 
