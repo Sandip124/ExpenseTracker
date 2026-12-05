@@ -16,9 +16,9 @@ namespace ExpenseTracker.UnitTests.Entity
         {
             var transactionCategory = TransactionCategory.Create(TransactionType.Expense, "Health Expense", "#ffffff", "Medical");
 
-            transactionCategory.CategoryName.Should().Equals("Health Expense");
-            transactionCategory.Color.Should().Equals("#ffffff");
-            transactionCategory.Icon.Equals("Medical");
+            transactionCategory.CategoryName.Should().Be("Health Expense");
+            transactionCategory.Color.Should().Be("#ffffff");
+            transactionCategory.Icon.Should().Be("Medical");
             transactionCategory.Transactions.Should().BeEmpty();
         }
 

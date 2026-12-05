@@ -1,3 +1,4 @@
+using System;
 using ExpenseTracker.Core;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,6 +6,13 @@ namespace ExpenseTracker.Infrastructure.Data
 {
     public class AppDbContext: DbContext
     {
+        static AppDbContext()
+        {
+            // Npgsql 6+ maps DateTime to timestamptz and requires UTC values.
+            // Keep the pre-upgrade mapping (timestamp without time zone) so the existing schema and data stay valid.
+            AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+        }
+
         public AppDbContext(DbContextOptions<AppDbContext> options)
             : base(options)
         {
@@ -16,10 +24,10 @@ namespace ExpenseTracker.Infrastructure.Data
             base.OnConfiguring(optionsBuilder);
         }
 
-        protected override void OnModelCreating(ModelBuilder builder)
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            builder.AddCore();
-            base.OnModelCreating(builder);
+            modelBuilder.AddCore();
+            base.OnModelCreating(modelBuilder);
         }
     }
 }
