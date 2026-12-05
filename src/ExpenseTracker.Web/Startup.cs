@@ -67,26 +67,10 @@ namespace ExpenseTracker.Web
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, IServiceProvider serviceProvider,ILoggerFactory loggerFactory,AppDbContext appDbContext,ISeedingService seedingService)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, IServiceProvider serviceProvider,ILoggerFactory loggerFactory)
         {
             ServiceActivator.Configure(app.ApplicationServices);
-            
-            var hasDb = appDbContext.Database.CanConnect();
-            appDbContext.Database.Migrate();
-            if (!hasDb)
-            {
-                try
-                {
-                    var success = seedingService.InitialSeed(appDbContext).Result;
-                }
-                catch (Exception e)
-                {
-                    appDbContext.Database.EnsureDeleted();
-                    throw e;
-                }
-                
-            }
-            
+
             loggerFactory.AddSerilog();
             
             if (env.IsDevelopment())
@@ -106,8 +90,6 @@ namespace ExpenseTracker.Web
                 ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
             });
 
-            appDbContext.Database.Migrate();
-            
             app.UseStaticFiles();
 
             app.UseCookiePolicy();
