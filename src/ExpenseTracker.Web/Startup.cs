@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -62,6 +63,11 @@ namespace ExpenseTracker.Web
             services.AddControllersWithViews();
 
             services.AddSessionConfiguration();
+
+            // Share Data Protection keys across instances (auth/antiforgery/TempData cookies).
+            services.AddDataProtection()
+                .SetApplicationName("ExpenseTracker")
+                .PersistKeysToDbContext<AppDbContext>();
 
             services.AddMvc().AddJsonOptions(options =>
                 {

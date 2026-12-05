@@ -1,10 +1,11 @@
 using System;
 using ExpenseTracker.Core;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace ExpenseTracker.Infrastructure.Data
 {
-    public class AppDbContext: DbContext
+    public class AppDbContext: DbContext, IDataProtectionKeyContext
     {
         static AppDbContext()
         {
@@ -12,6 +13,8 @@ namespace ExpenseTracker.Infrastructure.Data
             // Keep the pre-upgrade mapping (timestamp without time zone) so the existing schema and data stay valid.
             AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
         }
+
+        public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
 
         public AppDbContext(DbContextOptions<AppDbContext> options)
             : base(options)
