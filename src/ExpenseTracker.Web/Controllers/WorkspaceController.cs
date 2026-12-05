@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using ExpenseTracker.Core.Dto.Workspace;
 using ExpenseTracker.Core.Entities.Common;
+using ExpenseTracker.Core.Exceptions;
 using ExpenseTracker.Core.Logging;
 using ExpenseTracker.Core.Repositories.Interface;
 using ExpenseTracker.Core.Services.Interface;
@@ -38,7 +39,8 @@ namespace ExpenseTracker.Web.Controllers
             var currentUser = await _userProvider.GetCurrentUser();
             var workspaceViewModel = new WorkspaceIndexViewModel
             {
-                Workspaces = await _workspaceRepository.GetActiveWorkspaces(currentUser.UserId)
+                Workspaces = await _workspaceRepository.GetActiveWorkspaces(currentUser.UserId),
+                ActiveWorkspaceToken = await _userProvider.GetActiveWorkspaceToken()
             };
             return View(workspaceViewModel);
         }
@@ -68,8 +70,6 @@ namespace ExpenseTracker.Web.Controllers
                 
                 await _workspaceService.Create(workspaceDto);
                 
-                HttpContext?.Session.SetDefaultWorkspace(currentUser.DefaultWorkspace.Token);
-
                 _notifyService.Success("Workspace Created Successfully.");
             }
             catch (Exception e)
@@ -81,13 +81,36 @@ namespace ExpenseTracker.Web.Controllers
             return RedirectToAction(nameof(Index),"Home");
         }
 
+        // Quick switch: changes the workspace for this browser only, nothing is saved to the database.
+        public async Task<IActionResult> Switch(string workspaceToken, string redirectUrl = "/")
+        {
+            try
+            {
+                var workspace = await _userProvider.SetActiveWorkspace(workspaceToken);
+                _notifyService.Success($"Switched to {workspace.WorkSpaceName}.");
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e.Message, e);
+                _notifyService.Error(e.Message);
+            }
+
+            return LocalRedirect(Url.IsLocalUrl(redirectUrl) ? redirectUrl : "/");
+        }
+
+        // Sets the user's default (home) workspace, used when a browser has no workspace selected.
         public async Task<IActionResult> ChangeDefault(string workspaceToken,string redirectUrl="/")
         {
             try
             {
-                await _workspaceService.ChangeDefault(workspaceToken);
+                // Only allow changing the default to one of the current user's own workspaces.
+                var workspace = await _userProvider.FindOwnWorkspace(workspaceToken)
+                                ?? throw new WorkspaceNotFoundException();
+
+                await _workspaceService.ChangeDefault(workspace.Token);
+                await _userProvider.SetActiveWorkspace(workspace.Token);
             
-                _notifyService.Success("Workspace Changed Successfully.");
+                _notifyService.Success($"{workspace.WorkSpaceName} is now your default workspace.");
             }
             catch (Exception e)
             {
@@ -95,7 +118,7 @@ namespace ExpenseTracker.Web.Controllers
                 _notifyService.Error(e.Message);
             }
 
-            return LocalRedirectPreserveMethod(redirectUrl);
+            return LocalRedirect(Url.IsLocalUrl(redirectUrl) ? redirectUrl : "/");
         }
         
     }

@@ -42,9 +42,9 @@ namespace ExpenseTracker.Web.Controllers
 
         public async Task<IActionResult> Index(TransactionIndexViewModel transactionIndexViewModel)
         {
-            var defaultWorkspaceToken = (await _userProvider.GetDefaultWorkspaceToken());
+            var activeWorkspaceToken = await _userProvider.GetActiveWorkspaceToken();
             var transactions = _transactionRepository
-                .GetPredicatedQueryable(a => a.Workspace.Token == defaultWorkspaceToken)
+                .GetPredicatedQueryable(a => a.Workspace.Token == activeWorkspaceToken)
                 .Include(a => a.TransactionCategory)
                 .OrderByDescending(x => x.TransactionDate)
                 .ToList();
@@ -54,9 +54,13 @@ namespace ExpenseTracker.Web.Controllers
 
         public async Task<IActionResult> Create()
         {
+            var user = await _userProvider.GetCurrentUser();
             var transactionViewModel = new TransactionViewModel
             {
-                TransactionCategories = await _transactionCategoryRepository.GetAllAsync()
+                TransactionCategories = await _transactionCategoryRepository.GetAllAsync(),
+                Workspaces = user.Workspaces.OrderBy(a => a.WorkSpaceName).ToList(),
+                // Preselect the workspace you're in; can be changed per entry.
+                WorkspaceToken = await _userProvider.GetActiveWorkspaceToken()
             };
             return View(transactionViewModel);
         }
@@ -73,10 +77,17 @@ namespace ExpenseTracker.Web.Controllers
 
                 //TODO : need to use another vm
 
+                // Save to the workspace picked on the form, without switching the active one.
+                var activeWorkspace = await _userProvider.GetActiveWorkspace();
+                var targetWorkspace = string.IsNullOrWhiteSpace(transactionViewModel.WorkspaceToken)
+                    ? activeWorkspace
+                    : await _userProvider.FindOwnWorkspace(transactionViewModel.WorkspaceToken)
+                      ?? throw new WorkspaceNotFoundException();
+
                 await _transactionService.Create(new TransactionCreateDto()
                 {
                     UserId = _userProvider.GetCurrentUserId(),
-                    Workspace = (await _userProvider.GetCurrentUser()).DefaultWorkspace,
+                    Workspace = targetWorkspace,
                     TransactionDate = transactionViewModel.TransactionEntryDate,
                     Amount = transactionViewModel.Amount,
                     TransactionCategoryId = transactionViewModel.TransactionCategoryId,
@@ -84,7 +95,9 @@ namespace ExpenseTracker.Web.Controllers
                     Description = transactionViewModel.Description
                 });
 
-                _notifyService.Success("Transaction Created Successfully");
+                _notifyService.Success(targetWorkspace.Token == activeWorkspace.Token
+                    ? "Transaction Created Successfully"
+                    : $"Transaction saved to {targetWorkspace.WorkSpaceName}");
             }
             catch (Exception e)
             {

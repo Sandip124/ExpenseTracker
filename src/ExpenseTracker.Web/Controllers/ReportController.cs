@@ -28,7 +28,7 @@ namespace ExpenseTracker.Web.Controllers
         // GET
         public async Task<IActionResult> Index(DailyReportViewModel reportViewModel)
         {
-            var workspaceToken = (await _userProvider.GetCurrentUser()).DefaultWorkspace.Token;
+            var workspaceToken = await _userProvider.GetActiveWorkspaceToken();
             var transactionQueryable =
                 _transactionRepository.GetPredicatedQueryable(a => a.Workspace.Token == workspaceToken);
 
@@ -49,7 +49,7 @@ namespace ExpenseTracker.Web.Controllers
 
         public async Task<IActionResult> Monthly(MonthlyReportViewModel reportViewModel)
         {
-            var workspaceToken = (await _userProvider.GetCurrentUser()).DefaultWorkspace.Token;
+            var workspaceToken = await _userProvider.GetActiveWorkspaceToken();
             var transactionQueryable =
                 _transactionRepository.GetPredicatedQueryable(a => a.Workspace.Token == workspaceToken);
                 
@@ -72,7 +72,7 @@ namespace ExpenseTracker.Web.Controllers
         
         public async Task<IActionResult> StatementReport(StatementReportViewModel reportViewModel)
         {
-            var workspaceToken = (await _userProvider.GetCurrentUser()).DefaultWorkspace.Token;
+            var workspaceToken = await _userProvider.GetActiveWorkspaceToken();
             var transactionQueryable =
                 _transactionRepository.GetPredicatedQueryable(a => a.Workspace.Token == workspaceToken);
                 

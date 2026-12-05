@@ -42,9 +42,9 @@ namespace ExpenseTracker.Web.Controllers
 
         public async Task<IActionResult> Index(BudgetIndexViewModel vm)
         {
-            var defaultWorkspaceToken = (await _userProvider.GetDefaultWorkspaceToken());
+            var activeWorkspaceToken = await _userProvider.GetActiveWorkspaceToken();
             var budgets = _budgetRepository
-                .GetPredicatedQueryable(a => a.Workspace.Token == defaultWorkspaceToken)
+                .GetPredicatedQueryable(a => a.Workspace.Token == activeWorkspaceToken)
                 .OrderByDescending(x => x.Id)
                 .ToList();
             vm.Budgets = budgets;
@@ -70,7 +70,7 @@ namespace ExpenseTracker.Web.Controllers
                 await _budgetService.Create(new BudgetCreateDto()
                 {
                     RecBy = await _userProvider.GetCurrentUser(),
-                    Workspace = await _userProvider.GetDefaultWorkspace(),
+                    Workspace = await _userProvider.GetActiveWorkspace(),
                     Amount = vm.Amount,
                     FromDate = vm.FromDate,
                     ToDate = vm.ToDate,

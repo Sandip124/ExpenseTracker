@@ -38,12 +38,9 @@ namespace ExpenseTracker.Web.Controllers
             try
             {
                 var user = await _userProvider.GetCurrentUser();
-                var userHasWorkspace = user.HasDefaultWorkspace;
-                var workspaceToken = string.Empty;
-                if (userHasWorkspace)
-                {
-                    workspaceToken = user.DefaultWorkspace.Token;
-                }
+                var workspaceToken = user.HasDefaultWorkspace
+                    ? await _userProvider.GetActiveWorkspaceToken()
+                    : string.Empty;
 
                 var transactionQueryable =
                     _transactionRepository.GetPredicatedQueryable(a => a.Workspace.Token == workspaceToken);

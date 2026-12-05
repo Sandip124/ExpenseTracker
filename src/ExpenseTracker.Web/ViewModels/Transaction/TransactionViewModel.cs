@@ -27,5 +27,12 @@ namespace ExpenseTracker.Web.ViewModels.Transaction
         public SelectList TransactionCategoriesSelectList => new(TransactionCategories,"Id","CategoryName",TransactionCategoryId);
         
         public string? Description { get; set; }
+
+        [Display(Name = "Workspace")]
+        public string? WorkspaceToken { get; set; }
+
+        public IList<Core.Entities.Workspace> Workspaces { get; set; } = new List<Core.Entities.Workspace>();
+
+        public SelectList WorkspacesSelectList => new(Workspaces, "Token", "WorkSpaceName", WorkspaceToken);
     }
 }

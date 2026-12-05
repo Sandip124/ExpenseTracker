@@ -50,8 +50,6 @@ namespace ExpenseTracker.Web.Controllers
                 
                 await _workspaceService.Create(workspaceDto);
                 
-                HttpContext?.Session.SetDefaultWorkspace(currentUser.DefaultWorkspace.Token);
-
                 _notifyService.Success("Workspace Created Successfully.");
             }
             catch (Exception e)

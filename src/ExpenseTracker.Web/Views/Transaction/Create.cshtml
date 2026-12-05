@@ -46,6 +46,12 @@
         <div class="card-body">
             <form method="post" asp-action="Create" asp-controller="Transaction">
                 <div class="form-group mb-3 row">
+                    @Html.LabelFor(a => a.WorkspaceToken, new { @class = "form-label col-3 col-form-label" })
+                    <div class="col">
+                        <select asp-for="WorkspaceToken" asp-items="Model.WorkspacesSelectList" class="form-control"></select>
+                    </div>
+                </div>
+                <div class="form-group mb-3 row">
                     @Html.LabelFor(a => a.TransactionEntryDate, new { @class = "form-label col-3 col-form-label" })
                     <div class="col">
                         <input asp-for="TransactionEntryDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-ddThh:mm")" autofocus/>

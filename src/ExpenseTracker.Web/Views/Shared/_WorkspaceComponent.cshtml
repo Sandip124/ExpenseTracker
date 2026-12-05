@@ -1,15 +1,11 @@
 @using ExpenseTracker.Core.Entities
-@using ExpenseTracker.Infrastructure.Extensions
 @inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 @using ExpenseTracker.Web.Providers.Interface
 @inject IUserProvider _userProvider
 @{
     var currentUser = await _userProvider.GetCurrentUser();
-    var session = HttpContextAccessor.HttpContext.Session;
     var workspaces = currentUser.Workspaces;
-
-    var workspaceToken = session.GetDefaultWorkspace();
-    var defaultWorkspace = workspaces.SingleOrDefault(a => a.Token == workspaceToken) ?? currentUser.DefaultWorkspace;
+    var activeWorkspace = await _userProvider.GetActiveWorkspace();
     var redirectUrl = HttpContextAccessor.HttpContext.Request.Path;
 }
 
@@ -22,7 +18,7 @@
                 </svg>
             </span>
             <span class="nav-link-title">
-                @defaultWorkspace.WorkSpaceName
+                @activeWorkspace.WorkSpaceName
             </span>
         </a>
         <div class="dropdown-menu">
@@ -31,7 +27,7 @@
 
                     @foreach (var workspace in workspaces)
                     {
-                        @if (workspace.IsDefault)
+                        @if (workspace.Token == activeWorkspace.Token)
                         {
                             <a class="dropdown-item active" href="#">
                                 <span class="nav-link-icon d-md-none d-lg-inline-block">
@@ -43,7 +39,7 @@
                         }
                         else
                         {
-                            <a class="dropdown-item" asp-action="ChangeDefault" asp-controller="Workspace" asp-route-workspaceToken="@workspace.Token" asp-route-redirectUrl="@Context.Request.Path">
+                            <a class="dropdown-item" asp-action="Switch" asp-controller="Workspace" asp-route-workspaceToken="@workspace.Token" asp-route-redirectUrl="@Context.Request.Path">
                                 <span class="nav-link-icon d-md-none d-lg-inline-block">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                                         <path stroke="none" d="M0 0h24v24H0z" fill="none"/><polyline points="12 4 4 8 12 12 20 8 12 4"/><polyline points="4 12 12 16 20 12"/><polyline points="4 16 12 20 20 16"/>

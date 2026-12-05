@@ -62,8 +62,6 @@ namespace ExpenseTracker.Web
 
             services.AddControllersWithViews();
 
-            services.AddSessionConfiguration();
-
             // Share Data Protection keys across instances (auth/antiforgery/TempData cookies).
             services.AddDataProtection()
                 .SetApplicationName("ExpenseTracker")
@@ -114,8 +112,6 @@ namespace ExpenseTracker.Web
             app.UseAuthentication();
 
             app.UseAuthorization();
-
-            app.UseSession();
 
             app.UseWorkspaceMiddleware();
 
