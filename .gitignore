@@ -7,3 +7,6 @@ riderModule.iml
 .vs/
 *.sln.DotSettings.user
 .DS_Store
+publish/
+migrate.sql
+.env

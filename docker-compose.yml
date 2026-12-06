@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: expense_tracker
+      POSTGRES_USER: expense_app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expense_app -d expense_tracker"]
+      interval: 10s
+      retries: 5
+    # No ports: reachable only by the app on the compose network.
+
+  app:
+    image: ${ACR_NAME:?set ACR_NAME in .env}.azurecr.io/expense-tracker:${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=db;Port=5432;Database=expense_tracker;Username=expense_app;Password=${DB_PASSWORD}
+      AppSettings__Secret: ${APP_SECRET:?set APP_SECRET in .env}
+      # Host Nginx reaches the container through Docker's bridge (172.16.0.0/12), not loopback,
+      # so trust it for X-Forwarded-Proto/For. Index 0 (10.0.0.0/16) comes from appsettings.json.
+      ForwardedHeaders__KnownNetworks__1: 172.16.0.0/12
+    ports:
+      - "127.0.0.1:5000:8080"   # only Nginx on the host can reach it
+
+volumes:
+  pgdata:

@@ -1,0 +1,13 @@
+**/bin
+**/obj
+**/logs
+**/publish
+**/migrate.sql
+.git
+.github
+.idea
+.vs
+tests
+**/.DS_Store
+**/*.user
+**/appsettings.Development.json
